@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Час іде ♥</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Pacifico&display=swap">
+<style>
+:root{box-sizing:border-box;height:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg1:#fff1f7;--bg2:#ffd9e8;--bg3:#ffbfd8;--ink:#7a2150;--soft:#8f2f68;--a1:#f2569a;--a3:#d9327f;--onA:#fff;--tile:#ffd0e2;--hi:#fff;--sh:rgba(217,50,127,.26);--glow:rgba(255,255,255,.75)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#2a0f20;--bg2:#3a1430;--bg3:#4a1a3c;--ink:#ffdcec;--soft:#f3a6c8;--a1:#ff7fb0;--a3:#e5509a;--onA:#3a1430;--tile:rgba(255,127,176,.2);--hi:rgba(255,255,255,.2);--sh:rgba(0,0,0,.4);--glow:rgba(255,100,170,.16)}}
+:root[data-theme="dark"]{--bg1:#2a0f20;--bg2:#3a1430;--bg3:#4a1a3c;--ink:#ffdcec;--soft:#f3a6c8;--a1:#ff7fb0;--a3:#e5509a;--onA:#3a1430;--tile:rgba(255,127,176,.2);--hi:rgba(255,255,255,.2);--sh:rgba(0,0,0,.4);--glow:rgba(255,100,170,.16)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;min-height:100%;display:grid;place-items:center;padding:24px 16px;font:600 1rem/1.4 'Nunito',ui-rounded,'Segoe UI',system-ui,sans-serif;color:var(--ink);background:var(--bg3) linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3)) no-repeat}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 15%,var(--glow),transparent 38%),radial-gradient(circle at 88% 85%,var(--glow),transparent 42%)}
+main{position:relative;z-index:1;width:min(100%,840px);text-align:center}
+h1{margin:0 0 28px;font:400 clamp(1.8rem,7vw,2.9rem)/1.3 'Pacifico','Brush Script MT',cursive;color:var(--a3);text-wrap:balance}
+.heart{display:inline-block;animation:beat 1.3s ease-in-out infinite}
+.bubbles{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.b{width:calc((100% - 24px)/3);max-width:150px;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,var(--hi),var(--tile) 62%);box-shadow:inset 0 -8px 16px rgba(217,50,127,.14),0 10px 24px var(--sh)}
+.b[hidden]{display:none}
+.live{background:linear-gradient(145deg,var(--a1),var(--a3));color:var(--onA)}
+.num{display:block;font:800 clamp(1.7rem,8.5vw,2.9rem)/1 'Nunito',ui-rounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lbl{margin-top:4px;font-size:clamp(.72rem,2.8vw,.9rem);color:var(--soft)}
+.live .lbl{color:inherit}
+.more{margin:30px 0 12px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chips span{padding:6px 14px;border-radius:999px;background:var(--tile);font-variant-numeric:tabular-nums}
+.chips b{font-weight:800}
+.since{margin:28px 0 0;font:400 1.2rem/1.3 'Pacifico','Brush Script MT',cursive;color:var(--soft)}
+#hearts{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#hearts span{position:absolute;bottom:-40px;color:var(--a1);opacity:.35;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) rotate(30deg);opacity:0}}
+@keyframes beat{50%{transform:scale(1.25)}}
+@keyframes pop{from{transform:scale(.88);opacity:.5}}
+.pop{animation:pop .35s ease-out}
+@media (min-width:900px){.bubbles{gap:14px}.b{width:124px}}
+@media (prefers-reduced-motion:reduce){#hearts{display:none}.heart,.pop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>З тієї самої миті минуло <span class="heart">♥</span></h1>
+  <div class="bubbles" id="bubbles" role="timer" aria-label="Час, що минув із 23 серпня 2026, 20:13"></div>
+  <p class="more">А якщо рахувати цілком, то це</p>
+  <div class="chips" id="total"></div>
+  <p class="since">з 23 серпня 2026, 20:13</p>
+</main>
+<div id="hearts" aria-hidden="true"></div>
+<script>
+const START = new Date(2026, 7, 23, 20, 13, 0); // 23.08.2026 20:13 за часом відвідувача
+const F = {
+  y: ['рік', 'роки', 'років'], m: ['місяць', 'місяці', 'місяців'], d: ['день', 'дні', 'днів'],
+  h: ['година', 'години', 'годин'], mi: ['хвилина', 'хвилини', 'хвилин'], s: ['секунда', 'секунди', 'секунд']
+};
+const plural = (n, f) => { const a = n % 10, b = n % 100; return b > 10 && b < 15 ? f[2] : a === 1 ? f[0] : a > 1 && a < 5 ? f[1] : f[2]; };
+const pad = n => String(n).padStart(2, '0');
+const keys = ['y', 'm', 'd', 'h', 'mi', 's'], box = document.getElementById('bubbles'), tot = document.getElementById('total'), B = {};
+keys.forEach(k => {
+  const e = document.createElement('div');
+  e.className = 'b' + (k === 's' ? ' live' : '');
+  e.innerHTML = '<b class="num"></b><span class="lbl"></span>';
+  box.appendChild(e);
+  B[k] = { e, n: e.firstChild, l: e.lastChild, v: null };
+});
+function diff(a, b) {
+  let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate(),
+      h = b.getHours() - a.getHours(), mi = b.getMinutes() - a.getMinutes(), s = b.getSeconds() - a.getSeconds();
+  if (s < 0) { s += 60; mi--; }
+  if (mi < 0) { mi += 60; h--; }
+  if (h < 0) { h += 24; d--; }
+  if (d < 0) { d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); m--; }
+  if (m < 0) { m += 12; y--; }
+  return { y, m, d, h, mi, s };
+}
+let last = -1;
+function tick() {
+  const now = new Date(), t = now < START ? START : now, ms = t - START, sec = Math.floor(ms / 1000);
+  if (sec === last) return;
+  last = sec;
+  const r = diff(START, t);
+  keys.forEach(k => {
+    const x = B[k], v = r[k];
+    if (x.v === v) return;
+    x.v = v;
+    x.n.textContent = (k === 'h' || k === 'mi' || k === 's') ? pad(v) : v;
+    x.l.textContent = plural(v, F[k]);
+    if (k === 'y') x.e.hidden = !v;
+    x.n.classList.remove('pop'); void x.n.offsetWidth; x.n.classList.add('pop');
+  });
+  tot.innerHTML = [[864e5, F.d], [36e5, F.h], [6e4, F.mi], [1e3, F.s]].map(([u, f]) => {
+    const n = Math.floor(ms / u);
+    return `<span><b>${n.toLocaleString('uk-UA')}</b> ${plural(n, f)}</span>`;
+  }).join('');
+}
+tick();
+setInterval(tick, 250);
+const hl = document.getElementById('hearts');
+for (let i = 0; i < 14; i++) {
+  const s = document.createElement('span');
+  s.textContent = ['♥', '♡', '✿'][i % 3];
+  s.style.cssText = `left:${Math.random() * 100}%;font-size:${14 + Math.random() * 24}px;animation-duration:${10 + Math.random() * 10}s;animation-delay:${-Math.random() * 20}s`;
+  hl.appendChild(s);
+}
+</script>
+</body>
+</html>
